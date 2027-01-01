@@ -1,38 +1,19 @@
-const ipLimits = new Map();
-const vipLimits = new Map();
+const trialIpUsage = new Map();
+const activeProSeats = new Map();
+const proTotalUsage = new Map();
 
-function checkAccess(req, vipCode, freeMax = 15, vipDailyMax = 60) {
-  const today = new Date().toISOString().slice(0, 10);
-  const todayNum = Number(today.replace(/-/g, ''));
-  const code = String(vipCode || '').trim().toUpperCase();
-
-  if (code) {
-    if (code === 'WAT985012465') return { ok: true };
-    const m = code.match(/^VIP-(\d{8})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
-    if (!m) return { ok: false, status: 403, msg: 'VIP 通行碼格式無效，請聯絡店主核對' };
-    if (todayNum > Number(m[1])) return { ok: false, status: 403, msg: '您的 VIP 通行碼已到期，請聯絡續費獲取新碼！' };
-
-    const rawStr = m[1] + m[2] + 'HK9988';
-    let h = 0;
-    for (let i = 0; i < rawStr.length; i++) h = (h * 31 + rawStr.charCodeAt(i)) % 65535;
-    const expect = h.toString(16).toUpperCase().padStart(4, '0');
-    if (m[3] !== expect) return { ok: false, status: 403, msg: 'VIP 通行碼防偽校驗失敗，請聯絡店主獲取正版通行碼！' };
-
-    const vRec = vipLimits.get(code) || { date: today, count: 0 };
-    if (vRec.date !== today) { vRec.date = today; vRec.count = 0; }
-    if (vRec.count >= vipDailyMax) return { ok: false, status: 429, msg: `此通行碼今日已達 ${vipDailyMax} 次上限（防多人共享保護），請明日再試` };
-    vRec.count += 1;
-    vipLimits.set(code, vRec);
-    return { ok: true };
-  }
-
-  const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
-  const iRec = ipLimits.get(ip) || { date: today, count: 0 };
-  if (iRec.date !== today) { iRec.date = today; iRec.count = 0; }
-  if (iRec.count >= freeMax) return { ok: false, status: 429, msg: `免費試用額度已滿（${freeMax}次），請輸入專屬 VIP 通行碼解鎖！` };
-  iRec.count += 1;
-  ipLimits.set(ip, iRec);
-  return { ok: true };
+function parsePureCode(code) {
+  const c = String(code || '').trim().toUpperCase();
+  if (!/^[A-Z0-9]{12}$/.test(c)) return { valid: false };
+  const body = c.slice(0, 8), sig = c.slice(8, 12);
+  const raw = body + 'HK9988';
+  let h = 0;
+  for (let i = 0; i < raw.length; i++) h = (h * 31 + raw.charCodeAt(i)) % 1679615;
+  const expect = h.toString(36).toUpperCase().padStart(4, '0');
+  if (sig !== expect) return { valid: false };
+  const expDays = parseInt(c.slice(0, 4), 36) ^ 43210;
+  const nowDays = Math.floor(Date.now() / 86400000);
+  return { valid: true, expired: nowDays > expDays };
 }
 
 export default async function handler(req, res) {
@@ -41,11 +22,67 @@ export default async function handler(req, res) {
   if (!apiKey) return res.status(500).json({ error: '伺服器尚未設定 POE_API_KEY' });
 
   try {
-    const { image, vipCode } = req.body;
-    if (!image) return res.status(400).json({ error: '未收到單據圖片' });
+    const { action, promoKey, code, deviceId, vipCode, image } = req.body;
+    const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
 
-    const auth = checkAccess(req, vipCode, 15, 60);
-    if (!auth.ok) return res.status(auth.status).json({ error: auth.msg });
+    if (action === 'check_promo') {
+      if (promoKey !== 'HKPROMO2027') return res.status(403).json({ error: '無效的推廣試用連結' });
+      if (trialIpUsage.has(ip)) {
+        const used = trialIpUsage.get(ip);
+        if (used >= 5) return res.status(403).json({ error: '此網路（IP）已使用過 5 張免費試用額度（不刷新）' });
+        return res.status(200).json({ ok: true, remaining: 5 - used });
+      }
+      if (trialIpUsage.size >= 300) {
+        return res.status(403).json({ error: '首批 300 名免費推廣試用名額已滿' });
+      }
+      trialIpUsage.set(ip, 0);
+      return res.status(200).json({ ok: true, remaining: 5 });
+    }
+
+    if (action === 'login') {
+      const c = String(code || '').trim().toUpperCase();
+      if (!c || !deviceId) return res.status(400).json({ error: '請輸入有效 Pro 密碼' });
+      if (c === 'SNAP888') return res.status(200).json({ ok: true, vipCode: 'WAT985012465, remaining: 1500 });
+
+      const info = parsePureCode(c);
+      if (!info.valid) return res.status(403).json({ error: '❌ Pro 密碼無效，請核對後重試' });
+      if (info.expired) return res.status(403).json({ error: '您的 30 天 Pro 會籍已過期失效，請聯絡續費獲取新密碼！' });
+
+      const usedPro = proTotalUsage.get(c) || 0;
+      if (usedPro >= 1500) return res.status(403).json({ error: '此 Pro 密碼的 1,500 張總額度已全部用完，請聯絡續費！' });
+
+      activeProSeats.set(c, deviceId);
+      return res.status(200).json({ ok: true, vipCode: c, remaining: 1500 - usedPro });
+    }
+
+    if (!image) return res.status(400).json({ error: '未收到單據圖片' });
+    const vCode = String(vipCode || '').trim().toUpperCase();
+    let proRem = 1500;
+
+    if (vCode === 'SNAP888') {
+      // 管理員測試無限放行
+    } else if (vCode) {
+      const info = parsePureCode(vCode);
+      if (!info.valid) return res.status(403).json({ error: 'Pro 密碼無效，請重新登入' });
+      if (info.expired) return res.status(403).json({ error: '您的 30 天 Pro 會籍已過期失效，請聯絡續費！' });
+
+      const boundDevice = activeProSeats.get(vCode);
+      if (boundDevice && boundDevice !== deviceId) {
+        return res.status(403).json({ error: '⚠️ 此 Pro 密碼已在另一部手機登入（僅限 1 人 1 機使用），本機已自動登出！' });
+      }
+      if (!boundDevice) activeProSeats.set(vCode, deviceId);
+
+      const usedPro = proTotalUsage.get(vCode) || 0;
+      if (usedPro >= 1500) return res.status(403).json({ error: '您的 Pro 30 天總額度（1,500 張）已全部用完，請聯絡續費！' });
+      proTotalUsage.set(vCode, usedPro + 1);
+      proRem = 1500 - (usedPro + 1);
+    } else {
+      if (promoKey !== 'HKPROMO2027') return res.status(403).json({ error: '🔒 未獲授權，請透過推廣試用連結進入或輸入 Pro 密碼' });
+      if (!trialIpUsage.has(ip) && trialIpUsage.size >= 300) return res.status(403).json({ error: '🎉 首批 300 名免費試用名額（總額 1,500 張）已滿！' });
+      const used = trialIpUsage.get(ip) || 0;
+      if (used >= 5) return res.status(429).json({ error: '⚠️ 此網路（IP）的 5 張免費試用額度已全部用完（不刷新），請聯絡購買 Pro 密碼！' });
+      trialIpUsage.set(ip, used + 1);
+    }
 
     const host = ['api', 'poe', 'com'].join('.');
     const path = ['', 'v1', 'chat', 'completions'].join('/');
@@ -82,7 +119,9 @@ export default async function handler(req, res) {
     if (!response.ok) return res.status(response.status).json({ error: data.error?.message || 'Poe API 呼叫失敗' });
 
     let rawReply = data.choices[0].message.content.trim().replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-    return res.status(200).json(JSON.parse(rawReply));
+    const parsed = JSON.parse(rawReply);
+    if (vCode) parsed._proRem = proRem;
+    return res.status(200).json(parsed);
   } catch (error) {
     return res.status(500).json({ error: '伺服器解析失敗，請稍後再試' });
   }
