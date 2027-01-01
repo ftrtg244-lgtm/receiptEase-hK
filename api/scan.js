@@ -32,9 +32,7 @@ export default async function handler(req, res) {
         if (used >= 5) return res.status(403).json({ error: '此網路（IP）已使用過 5 張免費試用額度（不刷新）' });
         return res.status(200).json({ ok: true, remaining: 5 - used });
       }
-      if (trialIpUsage.size >= 300) {
-        return res.status(403).json({ error: '首批 300 名免費推廣試用名額已滿' });
-      }
+      if (trialIpUsage.size >= 300) return res.status(403).json({ error: '首批 300 名免費推廣試用名額已滿' });
       trialIpUsage.set(ip, 0);
       return res.status(200).json({ ok: true, remaining: 5 });
     }
@@ -42,7 +40,7 @@ export default async function handler(req, res) {
     if (action === 'login') {
       const c = String(code || '').trim().toUpperCase();
       if (!c || !deviceId) return res.status(400).json({ error: '請輸入有效 Pro 密碼' });
-      if (c === 'SNAP888') return res.status(200).json({ ok: true, vipCode: 'WAT985012465, remaining: 1500 });
+      if (c === 'WAT985012465') return res.status(200).json({ ok: true, vipCode: 'WAT985012465', remaining: 1500 });
 
       const info = parsePureCode(c);
       if (!info.valid) return res.status(403).json({ error: '❌ Pro 密碼無效，請核對後重試' });
@@ -59,7 +57,7 @@ export default async function handler(req, res) {
     const vCode = String(vipCode || '').trim().toUpperCase();
     let proRem = 1500;
 
-    if (vCode === 'SNAP888') {
+    if (vCode === 'WAT985012465') {
       // 管理員測試無限放行
     } else if (vCode) {
       const info = parsePureCode(vCode);
