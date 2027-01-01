@@ -53,7 +53,7 @@ export default async function handler(req, res) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
       body: JSON.stringify({
-        model: 'GPT-4o-mini',
+        model: 'Gemini-3.5-Flash',
         messages: [
           {
             role: 'system',
