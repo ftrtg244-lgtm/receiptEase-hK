@@ -33,6 +33,3 @@ async function run(files){if(!files.length)return;if(!vc&&files.length>rem)retur
 function demo(){list.unshift({merchant:'順豐速運香港',category:'物流運費',amount:168,date:'2027-01-02',ref:'SF882910',item_summary:'6件包裹寄件運費'},{merchant:'深水埗包裝材料行',category:'包裝耗材',amount:240,date:'2027-01-02',ref:'INV-0412',item_summary:'飛機盒100個+氣泡紙'});S.setItem('re_d',JSON.stringify(list));ui();}
 function clr(){list=new Array();S.removeItem('re_d');ui();}
 function txt(){let ck=chk();if(!ck.length)return alert('無資料');let l=ck.map((x,i)=>`【${i+1}】${x.category}｜${x.merchant}｜HK$${Number(x.amount).toFixed(2)}｜${x.date}｜${x.ref}｜${x.item_summary}`).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+l],{type:'text/plain;charset=utf-8;'}));a.download='開支清單.txt';a.click();}
-</script> 
-</body>
-</html>
