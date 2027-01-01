@@ -8,9 +8,15 @@ function checkAccess(req, vipCode, freeMax = 15, vipDailyMax = 60) {
 
   if (code) {
     if (code === 'SNAP888') return { ok: true };
-    const m = code.match(/^VIP-[A-Z0-9]{2,12}-(\d{8})$/);
-    if (!m) return { ok: false, status: 403, msg: 'VIP 通行碼格式錯誤或無效，請聯絡店主核對' };
+    const m = code.match(/^VIP-(\d{8})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
+    if (!m) return { ok: false, status: 403, msg: 'VIP 通行碼格式無效，請聯絡店主核對' };
     if (todayNum > Number(m[1])) return { ok: false, status: 403, msg: '您的 VIP 通行碼已到期，請聯絡續費獲取新碼！' };
+
+    const rawStr = m[1] + m[2] + 'HK9988';
+    let h = 0;
+    for (let i = 0; i < rawStr.length; i++) h = (h * 31 + rawStr.charCodeAt(i)) % 65535;
+    const expect = h.toString(16).toUpperCase().padStart(4, '0');
+    if (m[3] !== expect) return { ok: false, status: 403, msg: 'VIP 通行碼防偽校驗失敗，請聯絡店主獲取正版通行碼！' };
 
     const vRec = vipLimits.get(code) || { date: today, count: 0 };
     if (vRec.date !== today) { vRec.date = today; vRec.count = 0; }
