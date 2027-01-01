@@ -1,20 +1,194 @@
 <!DOCTYPE html>
 <html lang="zh-Hant-HK">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
 <title>單據易 ReceiptEase HK｜手寫單・熱感紙收據 3 秒 AI 轉報稅 Excel 表</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}body{background:#f8fafc;color:#1e293b;padding-bottom:40px}.nav{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}.logo{font-weight:900;font-size:16px;color:#0f172a}.logo span{color:#2563eb}.btn{border:none;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer}.btn-b{background:#2563eb;color:#fff}.btn-d{background:#0f172a;color:#fff}.btn-l{background:#f1f5f9;color:#334155}.box{max-width:900px;margin:16px auto;padding:0 16px}.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin-bottom:16px}.drop{border:2px dashed #60a5fa;background:#eff6ff;border-radius:12px;padding:24px;text-align:center;display:block;cursor:pointer}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}.stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;text-align:center}.stat b{display:block;font-size:18px;margin-top:4px;color:#2563eb}table{width:100%;border-collapse:collapse;font-size:13px}th,td{padding:10px 8px;border-bottom:1px solid #f1f5f9;text-align:left;white-space:nowrap}th{background:#f8fafc;color:#64748b;font-size:12px}.dup{background:#fff1f2;color:#e11d48;font-weight:700}.ed{border-bottom:1px dashed #94a3b8;padding:0 3px}#lock{display:none;max-width:420px;margin:70px auto;padding:28px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;text-align:center}.pin{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;text-align:center;margin-bottom:12px;text-transform:uppercase}
+*{box-sizing:border-box;margin:0;padding:0;font-family:-apple-system,sans-serif}
+body{background:#f8fafc;color:#1e293b;padding-bottom:40px}
+.nav{background:#fff;border-bottom:1px solid #e2e8f0;padding:12px 16px;display:flex;justify-content:space-between;align-items:center}
+.logo{font-weight:900;font-size:16px;color:#0f172a}.logo span{color:#2563eb}
+.btn{border:none;border-radius:8px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer}
+.btn-b{background:#2563eb;color:#fff}.btn-d{background:#0f172a;color:#fff}.btn-l{background:#f1f5f9;color:#334155}
+.box{max-width:900px;margin:16px auto;padding:0 16px}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:18px;margin-bottom:16px}
+.drop{border:2px dashed #60a5fa;background:#eff6ff;border-radius:12px;padding:24px;text-align:center;display:block;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;text-align:center}
+.stat b{display:block;font-size:18px;margin-top:4px;color:#2563eb}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 8px;border-bottom:1px solid #f1f5f9;text-align:left;white-space:nowrap}
+th{background:#f8fafc;color:#64748b;font-size:12px}
+.dup{background:#fff1f2;color:#e11d48;font-weight:700}
+.ed{border-bottom:1px dashed #94a3b8;padding:0 3px}
+#lock{display:none;max-width:420px;margin:70px auto;padding:28px;background:#fff;border:1px solid #e2e8f0;border-radius:16px;text-align:center}
+.pin{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:10px;font-size:15px;text-align:center;margin-bottom:12px;text-transform:uppercase}
 </style>
 </head>
 <body>
-<div id="lock"><div style="font-size:36px;margin-bottom:10px">🔒</div><h2 style="font-size:18px;margin-bottom:8px">單據易 ReceiptEase HK｜Pro 會員入口</h2><p style="color:#64748b;font-size:13px;margin-bottom:16px">Pro 會員請輸入專屬密碼登入（試用請用推廣連結進入）</p><input id="pi" class="pin" placeholder="請輸入 12 位專屬密碼"><button id="lb" class="btn btn-d" style="width:100%;padding:12px" onclick="login()">🔓 驗證 Pro 密碼並進入</button></div>
+<div id="lock">
+  <div style="font-size:36px;margin-bottom:10px">🔒</div>
+  <h2 style="font-size:18px;margin-bottom:8px">單據易 ReceiptEase HK｜Pro 會員入口</h2>
+  <p style="color:#64748b;font-size:13px;margin-bottom:16px">Pro 會員請輸入專屬密碼登入（試用請用推廣連結進入）</p>
+  <input id="pi" class="pin" placeholder="請輸入 12 位專屬密碼">
+  <button id="lb" class="btn btn-d" style="width:100%;padding:12px" onclick="login()">🔓 驗證 Pro 密碼並進入</button>
+</div>
 <div id="app" style="display:none">
-<div class="nav"><div class="logo">📑 單據易 <span>ReceiptEase HK</span></div><div><button class="btn btn-l" onclick="demo()">模擬單據</button><span id="q" style="font-size:12px;font-weight:700;color:#2563eb;margin-left:6px">試用5張</span></div></div>
-<div class="box">
-<div class="card" style="text-align:center"><h2 style="font-size:19px;margin-bottom:6px">手寫進貨單、順豐運費單太多？3 秒轉報稅 Excel 表</h2><p style="font-size:13px;color:#64748b;margin-bottom:14px">手機多選拍攝熱感紙收據或批發手寫單，自動分類開支項目、防重複入帳，告別收據褪色！</p><label class="drop"><div style="font-size:26px">📸</div><div style="font-weight:700;margin:6px 0">點擊選擇單據／收據照片（支援手機多選）</div><div style="font-size:11px;color:#64748b">圖片即時識別絕不留底</div><input id="f" type="file" accept="image/*" multiple style="display:none" onchange="run(this.files)"></label><div id="p" style="margin-top:10px;font-size:13px;font-weight:700;color:#2563eb"></div></div>
-<div class="grid"><div class="stat"><span>有效單據</span><b id="c" style="color:#0f172a">0 張</b></div><div class="stat"><span>核實開支總額</span><b id="s">$0.00</b></div><div class="stat"><span>異常 / 重複</span><b id="a" style="color:#e11d48">0 張</b></div></div>
-<div class="card" style="padding:0;overflow:hidden"><div style="padding:12px 16px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center"><b style="font-size:14px">開支成本明細表</b><div style="display:flex;gap:6px"><button class="btn btn-l" onclick="clr()">清空</button><button class="btn btn-b" onclick="txt()">📄 清單</button><button class="btn btn-d" onclick="csv()">⬇ 報稅 Excel</button></div></div><div style="overflow-x:auto"><table><thead><tr><th>狀態</th><th>類別</th><th>商戶名稱</th><th>金額</th><th>日期</th><th>單號</th><th>物品摘要</th></tr></thead><tbody id="tb"></tbody></table></div></div>
-<div class="card" style="text-align:center;background:#eff6ff;border-color:#bfdbfe"><b style="font-size:15px;color:#1e40af">網店／小店記帳 Pro 版｜HK$98 / 月（30 天內共 1,500 張・無限登入）</b><p id="rh" style="font-size:12px;color:#1d4ed8;margin:6px 0 12px">免費試用滿 5 張後，請聯絡我們透過 PayMe / FPS 付款獲取專屬 Pro 密碼</p><button class="btn btn-b" onclick="sw()">輸入 Pro 密碼 / 管理員生碼</button></div>
-<p style="text-align:center;font-size:11px;color:#94a3b8;line-height:1.5">⚠️ 免責與私隱聲明：AI 識別結果僅供日常記帳估算參考，匯出前請核對原始單據。根據香港《稅務條例》，商戶仍須妥善保存紙本收據正本至少 7 年。本平台不負任何財務或法律責任，圖片即時處理絕不留底。</p>
-</div></div>
+  <div class="nav">
+    <div class="logo">📑 單據易 <span>ReceiptEase HK</span></div>
+    <div>
+      <button class="btn btn-l" onclick="demo()">模擬單據</button>
+      <span id="q" style="font-size:12px;font-weight:700;color:#2563eb;margin-left:6px">試用5張</span>
+    </div>
+  </div>
+  <div class="box">
+    <div class="card" style="text-align:center">
+      <h2 style="font-size:19px;margin-bottom:6px">手寫進貨單、順豐運費單太多？3 秒轉報稅 Excel 表</h2>
+      <p style="font-size:13px;color:#64748b;margin-bottom:14px">手機多選拍攝熱感紙收據或批發手寫單，自動分類開支項目、防重複入帳，告別收據褪色！</p>
+      <label class="drop">
+        <div style="font-size:26px">📸</div>
+        <div style="font-weight:700;margin:6px 0">點擊選擇單據／收據照片（支援手機多選）</div>
+        <div style="font-size:11px;color:#64748b">圖片即時識別絕不留底</div>
+        <input id="f" type="file" accept="image/*" multiple style="display:none" onchange="run(this.files)">
+      </label>
+      <div id="p" style="margin-top:10px;font-size:13px;font-weight:700;color:#2563eb"></div>
+    </div>
+    <div class="grid">
+      <div class="stat"><span>有效單據</span><b id="c" style="color:#0f172a">0 張</b></div>
+      <div class="stat"><span>核實開支總額</span><b id="s">$0.00</b></div>
+      <div class="stat"><span>異常 / 重複</span><b id="a" style="color:#e11d48">0 張</b></div>
+    </div>
+    <div class="card" style="padding:0;overflow:hidden">
+      <div style="padding:12px 16px;border-bottom:1px solid #e2e8f0;display:flex;justify-content:space-between;align-items:center">
+        <b style="font-size:14px">開支成本明細表</b>
+        <div style="display:flex;gap:6px">
+          <button class="btn btn-l" onclick="clr()">清空</button>
+          <button class="btn btn-b" onclick="txt()">📄 清單</button>
+          <button class="btn btn-d" onclick="csv()">⬇ 報稅 Excel</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table>
+          <thead><tr><th>狀態</th><th>類別</th><th>商戶名稱</th><th>金額</th><th>日期</th><th>單號</th><th>物品摘要</th></tr></thead>
+          <tbody id="tb"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" style="text-align:center;background:#eff6ff;border-color:#bfdbfe">
+      <b style="font-size:15px;color:#1e40af">網店／小店記帳 Pro 版｜HK$98 / 月（30 天內共 1,500 張・無限登入）</b>
+      <p id="rh" style="font-size:12px;color:#1d4ed8;margin:6px 0 12px">免費試用滿 5 張後，請聯絡我們透過 PayMe / FPS 付款獲取專屬 Pro 密碼</p>
+      <button class="btn btn-b" onclick="sw()">輸入 Pro 密碼 / 管理員生碼</button>
+    </div>
+    <p style="text-align:center;font-size:11px;color:#94a3b8;line-height:1.5">⚠️ 免責與私隱聲明：AI 識別結果僅供日常記帳估算參考，匯出前請核對原始單據。根據香港《稅務條例》，商戶仍須妥善保存紙本收據正本至少 7 年。本平台不負任何財務或法律責任，圖片即時處理絕不留底。</p>
+  </div>
+</div>
+<script>
+const S=localStorage,G=id=>document.getElementById(id),api=b=>fetch('/api/scan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+let did=S.getItem('re_dev')||('DEV-'+Math.random().toString(36).slice(2,10));S.setItem('re_dev',did);
+let list=JSON.parse(S.getItem('re_d')||'null')||new Array(),rem=+S.getItem('re_rem')||5,prem=+S.getItem('re_prem')||1500,vc=S.getItem('re_vc')||'',pk=S.getItem('re_pk')||'';
+
+function gen(){
+  const e=(Math.floor(Date.now()/86400000)+30)^43210;
+  const p1=e.toString(36).toUpperCase().padStart(4,'0');
+  const p2=Math.random().toString(36).substring(2,6).toUpperCase().padEnd(4,'X');
+  const b=p1+p2,r=b+'HK9988';
+  let h=0;for(let i=0;i<r.length;i++)h=(h*31+r.charCodeAt(i))%1679615;
+  return b+h.toString(36).toUpperCase().padStart(4,'0');
+}
+
+async function init(){
+  const q=new URLSearchParams(location.search).get('promo');
+  if(q){pk=q.trim().toUpperCase();S.setItem('re_pk',pk);}
+  if(vc||pk==='HKPROMO2027'){
+    G('app').style.display='block';
+    if(!vc&&pk==='HKPROMO2027'){
+      try{
+        let r=await api({action:'check_promo',promoKey:pk}),d=await r.json();
+        rem=r.ok?d.remaining:0;S.setItem('re_rem',rem);
+      }catch(e){}
+    }
+    ui();return;
+  }
+  G('lock').style.display='block';
+}
+
+async function auth(c){
+  c=(c||'').trim().toUpperCase();if(!c)return;
+  if(c==='WSH123152'){let u=location.origin+location.pathname+'?promo=HKPROMO2027';navigator.clipboard.writeText(u);return alert('🎁 試用連結已複製：\n'+u);}
+  if(c==='WHOLDEN123152'){let p=gen();navigator.clipboard.writeText(p);return alert('👑 12位純亂碼 Pro 密碼已複製：\n'+p);}
+  let b=G('lb');if(b){b.disabled=true;b.textContent='⏳ 驗證中...';}
+  try{
+    let r=await api({action:'login',code:c,deviceId:did}),d=await r.json();
+    if(!r.ok)alert(d.error||'密碼無效');
+    else{
+      vc=d.vipCode;prem=d.remaining||1500;
+      S.setItem('re_vc',vc);S.setItem('re_prem',prem);
+      G('lock').style.display='none';G('app').style.display='block';
+      ui();alert('🎉 Pro 登入成功！');
+    }
+  }catch(e){alert('連線失敗');}
+  if(b){b.disabled=false;b.textContent='🔓 驗證 Pro 密碼並進入';}
+}
+
+function login(){auth(G('pi').value);}
+function sw(){let c=prompt('請輸入 Pro 密碼或生碼暗號：');if(c)auth(c);}
+
+function chk(){
+  let s={};
+  return list.map(x=>{
+    let k=x.hash||(x.ref&&x.ref!=='N/A'?x.ref:x.merchant+'_'+x.amount+'_'+x.date);
+    let dp=!!s[k];s[k]=true;
+    let bd=dp||x.invalid||Number(x.amount)<=0;
+    return Object.assign({},x,{dp:dp,bd:bd});
+  });
+}
+
+function ui(){
+  G('q').textContent=vc?(vc==='WAT985012465'?'✨管理員無限版':'✨Pro剩'+prem+'張'):'試用剩'+Math.max(0,rem)+'張';
+  if(vc&&vc!=='WAT985012465')G('rh').textContent='專屬 Pro 密碼：'+vc+'（30天內共1,500張，過期失效）';
+  let tb=G('tb'),sum=0,al=0,ok=0,ck=chk();
+  if(!ck.length){
+    tb.innerHTML='<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px">暫無單據資料</td></tr>';
+    G('c').textContent='0 張';G('s').textContent='$0.00';G('a').textContent='0 張';return;
+  }
+  tb.innerHTML=ck.map((x,i)=>{
+    if(x.bd)al++;else{sum+=Number(x.amount)||0;ok++;}
+    return '<tr class="'+(x.bd?'dup':'')+'"><td>'+(x.dp?'⚠️重複':x.bd?'⚠️異常':'✅已入帳')+'</td><td><span contenteditable="true" onblur="upd('+i+',\'category\',this.innerText)" class="ed">'+x.category+'</span></td><td><span contenteditable="true" onblur="upd('+i+',\'merchant\',this.innerText)" class="ed">'+x.merchant+'</span></td><td>$<span contenteditable="true" onblur="upd('+i+',\'amount\',this.innerText)" class="ed">'+Number(x.amount).toFixed(2)+'</span></td><td>'+x.date+'</td><td>'+x.ref+'</td><td>'+x.item_summary+'</td></tr>';
+  }).join('');
+  G('c').textContent=ok+' 張';G('s').textContent='$'+sum.toFixed(2);G('a').textContent=al+' 張';
+}
+
+function upd(i,k,v){
+  list.at(i)[k]=k==='amount'?(parseFloat(v)||0):v.trim();
+  S.setItem('re_d',JSON.stringify(list));ui();
+}
+
+async function run(files){
+  if(!files.length)return;
+  if(!vc&&files.length>rem)return alert('免費試用額度僅剩 '+rem+' 張，請聯絡購買 Pro 密碼！');
+  let p=G('p');
+  for(let i=0;i<files.length;i++){
+    p.textContent='⏳ 識別第 '+(i+1)+'/'+files.length+' 張...';
+    let b64=await new Promise(res=>{
+      let rd=new FileReader();
+      rd.onload=e=>{
+        let im=new Image();
+        im.onload=()=>{
+          let c=document.createElement('canvas'),w=Math.min(1000,im.width),h=im.height*(w/im.width);
+          c.width=w;c.height=h;c.getContext('2d').drawImage(im,0,0,w,h);
+          res(c.toDataURL('image/jpeg',0.82));
+        };
+        im.src=e.target.result;
+      };
+      rd.readAsDataURL(files.item(i));
+    });
+    let hash=b64.length+'_'+b64.slice(-40);
+    try{
+      let r=await api({image:b64,vipCode:vc,promoKey:pk,deviceId:did}),d=await r.json();
+      if(!r.ok){
+        if(r.status===403){vc='';S.removeItem('re_vc');location.reload();}
+        throw new Error(d.error||'識別失敗');
+      }
+      list.unshift(Object.assign({},d,{hash:hash}));
+      if(vc&&typeof d._proRem==='number'){prem=d._proRem;S.setItem('re_prem',prem);}
