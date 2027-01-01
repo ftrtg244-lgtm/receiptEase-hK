@@ -1,45 +1,51 @@
 const ipLimits = new Map();
+const vipLimits = new Map();
+
+function checkAccess(req, vipCode, freeMax = 15, vipDailyMax = 60) {
+  const today = new Date().toISOString().slice(0, 10);
+  const todayNum = Number(today.replace(/-/g, ''));
+  const code = String(vipCode || '').trim().toUpperCase();
+
+  if (code) {
+    if (code === 'SNAP888') return { ok: true };
+    const m = code.match(/^VIP-[A-Z0-9]{2,12}-(\d{8})$/);
+    if (!m) return { ok: false, status: 403, msg: 'VIP 通行碼格式錯誤或無效，請聯絡店主核對' };
+    if (todayNum > Number(m[1])) return { ok: false, status: 403, msg: '您的 VIP 通行碼已到期，請聯絡續費獲取新碼！' };
+
+    const vRec = vipLimits.get(code) || { date: today, count: 0 };
+    if (vRec.date !== today) { vRec.date = today; vRec.count = 0; }
+    if (vRec.count >= vipDailyMax) return { ok: false, status: 429, msg: `此通行碼今日已達 ${vipDailyMax} 次上限（防多人共享保護），請明日再試` };
+    vRec.count += 1;
+    vipLimits.set(code, vRec);
+    return { ok: true };
+  }
+
+  const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
+  const iRec = ipLimits.get(ip) || { date: today, count: 0 };
+  if (iRec.date !== today) { iRec.date = today; iRec.count = 0; }
+  if (iRec.count >= freeMax) return { ok: false, status: 429, msg: `免費試用額度已滿（${freeMax}次），請輸入專屬 VIP 通行碼解鎖！` };
+  iRec.count += 1;
+  ipLimits.set(ip, iRec);
+  return { ok: true };
+}
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') {
-    return res.status(405).json({ error: 'Method Not Allowed' });
-  }
-
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method Not Allowed' });
   const apiKey = process.env.POE_API_KEY;
-  if (!apiKey) {
-    return res.status(500).json({ error: '伺服器尚未設定 POE_API_KEY' });
-  }
+  if (!apiKey) return res.status(500).json({ error: '伺服器尚未設定 POE_API_KEY' });
 
   try {
     const { image, vipCode } = req.body;
-    if (!image) {
-      return res.status(400).json({ error: '未收到單據圖片' });
-    }
+    if (!image) return res.status(400).json({ error: '未收到單據圖片' });
 
-    const isVip = vipCode === 'SNAP888';
-    if (!isVip) {
-      const ip = (req.headers['x-forwarded-for'] || 'unknown').split(',')[0].trim();
-      const today = new Date().toISOString().slice(0, 10);
-      const record = ipLimits.get(ip) || { date: today, count: 0 };
-      if (record.date !== today) {
-        record.date = today;
-        record.count = 0;
-      }
-      if (record.count >= 15) {
-        return res.status(429).json({ error: '今日免費 15 張試用額度已滿（防無痕刷單保護），請輸入 VIP 通行碼解鎖！' });
-      }
-      record.count += 1;
-      ipLimits.set(ip, record);
-    }
+    const auth = checkAccess(req, vipCode, 15, 60);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.msg });
 
     const host = ['api', 'poe', 'com'].join('.');
     const path = ['', 'v1', 'chat', 'completions'].join('/');
     const response = await fetch('https://' + host + path, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
-      },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${apiKey}` },
       body: JSON.stringify({
         model: 'GPT-4o-mini',
         messages: [
@@ -67,17 +73,11 @@ export default async function handler(req, res) {
     });
 
     const data = await response.json();
-    if (!response.ok) {
-      return res.status(response.status).json({ error: data.error?.message || 'Poe API 呼叫失敗' });
-    }
+    if (!response.ok) return res.status(response.status).json({ error: data.error?.message || 'Poe API 呼叫失敗' });
 
-    let rawReply = data.choices[0].message.content.trim();
-    rawReply = rawReply.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-    const parsed = JSON.parse(rawReply);
-
-    return res.status(200).json(parsed);
+    let rawReply = data.choices[0].message.content.trim().replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    return res.status(200).json(JSON.parse(rawReply));
   } catch (error) {
-    console.error('Receipt API Error:', error);
     return res.status(500).json({ error: '伺服器解析失敗，請稍後再試' });
   }
 }
