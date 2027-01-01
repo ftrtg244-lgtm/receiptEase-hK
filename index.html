@@ -35,3 +35,5 @@ function clr(){list=new Array();S.removeItem('re_d');ui();}
 function csv(){let ck=chk();if(!ck.length)return alert('無資料');let h='狀態,開支類別,商戶名稱,港幣金額,單據日期,單據編號,物品摘要\n'+ck.map(x=>new Array(x.dp?'重複單據':x.bd?'異常':'正常',x.category,x.merchant,x.amount,x.date,x.ref,x.item_summary).map(v=>'"'+String(v||'').replace(/"/g,'""')+'"').join(',')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF'+h],{type:'text/csv;charset=utf-8;'}));a.download='報稅開支總表.csv';a.click();}
 init();
 </script>
+</body>
+</html>
