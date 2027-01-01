@@ -7,7 +7,7 @@ function checkAccess(req, vipCode, freeMax = 15, vipDailyMax = 60) {
   const code = String(vipCode || '').trim().toUpperCase();
 
   if (code) {
-    if (code === 'SNAP888') return { ok: true };
+    if (code === 'WAT985012465') return { ok: true };
     const m = code.match(/^VIP-(\d{8})-([A-Z0-9]{4})-([A-Z0-9]{4})$/);
     if (!m) return { ok: false, status: 403, msg: 'VIP 通行碼格式無效，請聯絡店主核對' };
     if (todayNum > Number(m[1])) return { ok: false, status: 403, msg: '您的 VIP 通行碼已到期，請聯絡續費獲取新碼！' };
