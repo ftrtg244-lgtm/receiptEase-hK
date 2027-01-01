@@ -53,7 +53,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, vipCode: c, remaining: 1500 - usedPro });
     }
 
-    if (!image) return res.status(400).json({ error: '未收到圖片資料' });
+    if (!image) return res.status(400).json({ error: '未收到單據圖片' });
     const vCode = String(vipCode || '').trim().toUpperCase();
     let proRem = 1500;
 
@@ -92,20 +92,20 @@ export default async function handler(req, res) {
         messages: [
           {
             role: 'system',
-            content: `你是香港網店專業會計助手，負責提取香港電子轉帳截圖（PayMe、轉數快 FPS、滙豐、中銀、恒生、渣打、八達通等）。
+            content: `你是香港中小企及網店專業會計助手，負責提取香港手寫進貨單、批發發票、順豐運費單、包材文具及日常開支熱感紙收據。
 請只回傳純 JSON 物件（不要加上 \`\`\`json 標記），包含以下欄位：
-- method: 字串（例如 "PayMe", "轉數快 FPS", "滙豐銀行", "中銀香港", "其他"）
-- amount: 數字（港幣金額，純數字如 298.5；若非有效入數紙則填 0）
+- merchant: 字串（商戶或供應商名稱，若無寫明填 "一般商戶"）
+- category: 字串（僅限以下 5 類之一："進貨成本"、"物流運費"、"包裝耗材"、"餐飲交際"、"交通雜費"）
+- amount: 數字（港幣總金額，純數字如 385.5；若非有效收據則填 0）
 - date: 字串（格式 YYYY-MM-DD，若無年份預設 2027）
-- time: 字串（格式 HH:MM，若無則填 "00:00"）
-- ref: 字串（交易參考編號，若無則填 "N/A"）
-- note: 字串（收款人名稱、備註或異常原因）
-- invalid: 布林值（如果狀態顯示「待處理 / Pending / 處理中 / 失敗 / 拒絕」，或圖片根本不是轉帳截圖，必須設為 true，並把 amount 設為 0，在 note 寫明原因；只有已確認成功/已接受的交易才設為 false）`
+- ref: 字串（單據編號或發票號碼，若無則填 "N/A"）
+- item_summary: 字串（簡短列出購買物品摘要，例如 "紙箱50個+膠紙"）
+- invalid: 布林值（如果圖片模糊無法辨認金額或根本不是收據單據，設為 true 並把 amount 設為 0；正常單據設為 false）`
           },
           {
             role: 'user',
             content: [
-              { type: 'text', text: '請提取這張香港入數紙的交易資料，回傳純 JSON：' },
+              { type: 'text', text: '請提取這張香港開支單據／手寫發票的記帳資料，回傳純 JSON：' },
               { type: 'image_url', image_url: { url: image } }
             ]
           }
